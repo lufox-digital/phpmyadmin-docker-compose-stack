@@ -192,7 +192,7 @@ CMD ["php-fpm", "--nodaemonize"]
 # the same tag: mixing them is mixing two phpMyAdmin versions.
 # The entrypoint renders the supplied template in conf.d. Run it and nginx as
 # the same unprivileged uid used by earlier releases.
-FROM nginx:1.31.9-alpine AS web
+FROM nginx:1.31.10-alpine AS web
 
 RUN chown nginx:nginx /etc/nginx/conf.d /etc/nginx/conf.d/default.conf /var/cache/nginx
 USER 101
