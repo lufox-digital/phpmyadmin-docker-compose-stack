@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.29
 # SPDX-License-Identifier: MIT
-# Copyright (c) 2026 Netresearch DTT GmbH
+# Copyright (c) 2026 Lufox Digital GmbH
 
 # phpMyAdmin php-fpm image — PHP and the phpMyAdmin sources, nothing else.
 # Web serving (nginx) lives in its own container, see compose.yml. Consumers
@@ -102,10 +102,10 @@ ARG VCS_REF
 
 LABEL org.opencontainers.image.title="phpmyadmin-php-fpm" \
       org.opencontainers.image.description="phpMyAdmin ${PMA_VERSION} on PHP ${PHP_VERSION} / Alpine — php-fpm only (use with phpmyadmin-docker-compose-stack)" \
-      org.opencontainers.image.url="https://github.com/netresearch/phpmyadmin-docker-compose-stack" \
-      org.opencontainers.image.source="https://github.com/netresearch/phpmyadmin-docker-compose-stack" \
-      org.opencontainers.image.documentation="https://github.com/netresearch/phpmyadmin-docker-compose-stack#readme" \
-      org.opencontainers.image.vendor="Netresearch DTT GmbH" \
+      org.opencontainers.image.url="https://github.com/lufox-digital/phpmyadmin-docker-compose-stack" \
+      org.opencontainers.image.source="https://github.com/lufox-digital/phpmyadmin-docker-compose-stack" \
+      org.opencontainers.image.documentation="https://github.com/lufox-digital/phpmyadmin-docker-compose-stack#readme" \
+      org.opencontainers.image.vendor="Lufox Digital GmbH" \
       org.opencontainers.image.licenses="GPL-2.0-only" \
       org.opencontainers.image.version="${PMA_VERSION}" \
       org.opencontainers.image.created="${BUILD_DATE}" \
@@ -203,10 +203,10 @@ ARG VCS_REF
 
 LABEL org.opencontainers.image.title="phpmyadmin-nginx" \
       org.opencontainers.image.description="nginx fronting phpmyadmin-php-fpm ${PMA_VERSION} — configuration and document root baked in; deploy at the same tag as the php-fpm image" \
-      org.opencontainers.image.url="https://github.com/netresearch/phpmyadmin-docker-compose-stack" \
-      org.opencontainers.image.source="https://github.com/netresearch/phpmyadmin-docker-compose-stack" \
-      org.opencontainers.image.documentation="https://github.com/netresearch/phpmyadmin-docker-compose-stack#readme" \
-      org.opencontainers.image.vendor="Netresearch DTT GmbH" \
+      org.opencontainers.image.url="https://github.com/lufox-digital/phpmyadmin-docker-compose-stack" \
+      org.opencontainers.image.source="https://github.com/lufox-digital/phpmyadmin-docker-compose-stack" \
+      org.opencontainers.image.documentation="https://github.com/lufox-digital/phpmyadmin-docker-compose-stack#readme" \
+      org.opencontainers.image.vendor="Lufox Digital GmbH" \
       org.opencontainers.image.licenses="GPL-2.0-only" \
       org.opencontainers.image.version="${PMA_VERSION}" \
       org.opencontainers.image.created="${BUILD_DATE}" \

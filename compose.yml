@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# Copyright (c) 2026 Netresearch DTT GmbH
+# Copyright (c) 2026 Lufox Digital GmbH
 #
 # The whole stack: phpMyAdmin on php-fpm, nginx in front, and a MariaDB to
 # point it at. Consumers who already run a database — the usual case, this is
