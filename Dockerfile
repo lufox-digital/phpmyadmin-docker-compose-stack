@@ -75,6 +75,16 @@ RUN set -eux; \
         # Drop the lock so Composer resolves against the ranges in
         # composer.json instead of replaying the versions frozen at release.
         rm -f composer.lock; \
+        # phpMyAdmin 5.2 requires web-auth/webauthn-lib ^3.3.2 for the
+        # hardware-key two-factor login. Every 3.x release has open security
+        # advisories, the fix exists only in 5.3.13, and Composer refuses to
+        # resolve. Drop the library: without it, phpMyAdmin uses its built-in
+        # WebAuthn implementation (PhpMyAdmin\WebAuthn\CustomServer), so the
+        # login keeps working. The package sits in require and require-dev,
+        # and Composer resolves require-dev even with --no-dev.
+        # Upstream: https://github.com/phpmyadmin/phpmyadmin/issues/20663
+        COMPOSER_ALLOW_SUPERUSER=1 composer remove --no-update web-auth/webauthn-lib; \
+        COMPOSER_ALLOW_SUPERUSER=1 composer remove --dev --no-update web-auth/webauthn-lib; \
         # mysqli and zip live in the runtime stage, not here, and Composer
         # refuses to resolve without them. Ignoring the platform check is
         # safe precisely because the runtime image does provide them — and
