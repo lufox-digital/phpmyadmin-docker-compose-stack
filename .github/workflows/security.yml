@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# Copyright (c) 2026 Netresearch DTT GmbH
+# Copyright (c) 2026 Lufox Digital GmbH
 #
 # Scans the published images. Runs after the daily build so the numbers in the
 # README stay checkable rather than aspirational.

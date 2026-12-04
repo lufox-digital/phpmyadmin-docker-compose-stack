@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# Copyright (c) 2026 Netresearch DTT GmbH
+# Copyright (c) 2026 Lufox Digital GmbH
 #
 # Publishes the stack through an existing Traefik instead of a host port:
 #   docker compose -f compose.yml -f examples/compose.traefik.yml up -d

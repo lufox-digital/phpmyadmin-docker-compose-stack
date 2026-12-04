@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# Copyright (c) 2026 Netresearch DTT GmbH
+# Copyright (c) 2026 Lufox Digital GmbH
 #
 # The daily rebuild is the whole point of this repository: upstream refreshes
 # its image when phpMyAdmin is released, we refresh ours when its base picks up

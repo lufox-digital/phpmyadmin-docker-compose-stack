@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# Copyright (c) 2026 Netresearch DTT GmbH
+# Copyright (c) 2026 Lufox Digital GmbH
 #
 # Static checks. The Dockerfile and shell linting come from the shared
 # reusable so the ruleset stays identical across our container repos; the
