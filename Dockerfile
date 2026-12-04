@@ -76,15 +76,30 @@ RUN set -eux; \
         # composer.json instead of replaying the versions frozen at release.
         rm -f composer.lock; \
         # phpMyAdmin 5.2 requires web-auth/webauthn-lib ^3.3.2 for the
-        # hardware-key two-factor login. Every 3.x release has open security
-        # advisories, the fix exists only in 5.3.13, and Composer refuses to
-        # resolve. Drop the library: without it, phpMyAdmin uses its built-in
-        # WebAuthn implementation (PhpMyAdmin\WebAuthn\CustomServer), so the
-        # login keeps working. The package sits in require and require-dev,
-        # and Composer resolves require-dev even with --no-dev.
-        # Upstream: https://github.com/phpmyadmin/phpmyadmin/issues/20663
-        COMPOSER_ALLOW_SUPERUSER=1 composer remove --no-update web-auth/webauthn-lib; \
-        COMPOSER_ALLOW_SUPERUSER=1 composer remove --dev --no-update web-auth/webauthn-lib; \
+        # hardware-key two-factor login. Every 3.x release, and the cose-lib,
+        # cbor-php and metadata-service versions it allows, have open security
+        # advisories; the fix exists only in webauthn-lib 5.3.13, which that
+        # constraint excludes, so Composer refuses to resolve. Removing the
+        # library is no option: phpMyAdmin then falls back to its own
+        # PhpMyAdmin\WebAuthn\CustomServer, which never verifies the
+        # assertion signature. So ignore these advisories, and drop
+        # roave/security-advisories (require-dev, which Composer resolves even
+        # with --no-dev), which would block the same versions. The pinned
+        # build ships the same 3.x line. Remove this once phpMyAdmin allows a
+        # fixed version: https://github.com/phpmyadmin/phpmyadmin/issues/20663
+        COMPOSER_ALLOW_SUPERUSER=1 composer remove --dev --no-update roave/security-advisories; \
+        # The phpMyAdmin release adds these packages after its --no-dev update
+        # (scripts/create-release.sh, PACKAGE_LIST): PDF export and the
+        # two-factor logins. They sit in require-dev, so a plain
+        # "composer update --no-dev" leaves them out. Move them to require
+        # with the constraints phpMyAdmin itself declares.
+        for pkg in tecnickcom/tcpdf pragmarx/google2fa-qrcode bacon/bacon-qr-code \
+                   code-lts/u2f-php-server web-auth/webauthn-lib thecodingmachine/safe; do \
+            constraint="$(php -r '$j = json_decode(file_get_contents("composer.json"), true); echo $j["require-dev"][$argv[1]] ?? $j["require"][$argv[1]] ?? "*";' "$pkg")"; \
+            COMPOSER_ALLOW_SUPERUSER=1 composer require --no-update "$pkg:$constraint"; \
+        done; \
+        COMPOSER_ALLOW_SUPERUSER=1 composer config --json policy.advisories.ignore-id \
+            '["PKSA-mstn-ywch-n48d","PKSA-f652-rtjq-ksry","PKSA-2h5m-mtv3-857q","PKSA-jy43-r7wq-rrvj","PKSA-nf11-tzdy-csc5","PKSA-cqwb-x2mv-br99","PKSA-92zd-2szp-yd79","PKSA-p9yd-17ns-8fmj","PKSA-w7hg-g8g6-knnh","PKSA-56hc-n44r-kn1v","PKSA-2j9c-3mdb-h2kj"]'; \
         # mysqli and zip live in the runtime stage, not here, and Composer
         # refuses to resolve without them. Ignoring the platform check is
         # safe precisely because the runtime image does provide them — and
