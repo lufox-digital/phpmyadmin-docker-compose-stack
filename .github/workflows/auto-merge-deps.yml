@@ -18,3 +18,9 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+    # Enqueue with the org App: a merge-queue entry made with GITHUB_TOKEN
+    # starts no merge_group workflow, so the required checks never report.
+    # Only these two secrets are passed, not `secrets: inherit`.
+    secrets:
+      merge-app-id: ${{ secrets.PROJECT_APP_ID }}
+      merge-app-private-key: ${{ secrets.PROJECT_APP_PRIVATE_KEY }}
