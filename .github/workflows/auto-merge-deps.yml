@@ -4,7 +4,11 @@
 name: Auto-merge dependency PRs
 
 on:
-  pull_request:
+  # The organisation's Actions policy starts this workflow only on
+  # pull_request_target; on pull_request every run ends in startup_failure.
+  # The reusable checks out no pull request code.
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
+    types: [opened, synchronize, reopened]
 
 permissions: {}
 
