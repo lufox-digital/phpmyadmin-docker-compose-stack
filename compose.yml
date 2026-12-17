@@ -20,7 +20,7 @@ x-logging: &default-logging
 
 services:
   app:
-    image: ghcr.io/netresearch/phpmyadmin-php-fpm:${PMA_IMAGE_TAG:-latest}
+    image: ghcr.io/lufox-digital/phpmyadmin-php-fpm:${PMA_IMAGE_TAG:-latest}
     build:
       context: .
       args:
@@ -56,7 +56,7 @@ services:
   # makes an image upgrade actually reach nginx: a volume seeded at creation
   # would keep serving the old release forever.
   app-assets:
-    image: ghcr.io/netresearch/phpmyadmin-php-fpm:${PMA_IMAGE_TAG:-latest}
+    image: ghcr.io/lufox-digital/phpmyadmin-php-fpm:${PMA_IMAGE_TAG:-latest}
     logging: *default-logging
     entrypoint: ["/bin/bash", "-c"]
     command:

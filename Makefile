@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Lufox Digital GmbH
 
-IMAGE      ?= ghcr.io/netresearch/phpmyadmin-php-fpm
+IMAGE      ?= ghcr.io/lufox-digital/phpmyadmin-php-fpm
 TAG        ?= local
 PMA_VERSION ?= $(shell cat .phpmyadmin-version)
 PHP_VERSION ?= 8.4
