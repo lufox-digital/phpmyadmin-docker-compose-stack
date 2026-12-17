@@ -49,8 +49,8 @@ PMA_HOST=your-db-host docker compose up -d app-assets app web
 
 | Image | What it is |
 |---|---|
-| `ghcr.io/netresearch/phpmyadmin-php-fpm` | php-fpm on 9000, serves no HTTP |
-| `ghcr.io/netresearch/phpmyadmin-nginx` | nginx on 8080 with the configuration and the document root baked in, running as an unprivileged user |
+| `ghcr.io/lufox-digital/phpmyadmin-php-fpm` | php-fpm on 9000, serves no HTTP |
+| `ghcr.io/lufox-digital/phpmyadmin-nginx` | nginx on 8080 with the configuration and the document root baked in, running as an unprivileged user |
 
 **Deploy both at the same tag.** They share the document root, which is copied
 from one build stage into both, so mixing tags means running two phpMyAdmin
@@ -62,11 +62,11 @@ Two containers, no mounted files:
 ```yaml
 services:
   pma-fpm:
-    image: ghcr.io/netresearch/phpmyadmin-php-fpm:latest
+    image: ghcr.io/lufox-digital/phpmyadmin-php-fpm:latest
     environment:
       PMA_HOST: db
   pma:
-    image: ghcr.io/netresearch/phpmyadmin-nginx:latest
+    image: ghcr.io/lufox-digital/phpmyadmin-nginx:latest
     environment:
       PMA_FPM_UPSTREAM: pma-fpm:9000
     ports:

@@ -33,7 +33,7 @@ static files into your web image.
 ```yaml
 services:
   pma-assets:
-    image: ghcr.io/netresearch/phpmyadmin-php-fpm:latest
+    image: ghcr.io/lufox-digital/phpmyadmin-php-fpm:latest
     entrypoint: ["/bin/bash", "-c"]
     command:
       - |
@@ -53,7 +53,7 @@ services:
     restart: "no"
 
   pma:
-    image: ghcr.io/netresearch/phpmyadmin-php-fpm:latest
+    image: ghcr.io/lufox-digital/phpmyadmin-php-fpm:latest
     environment:
       PMA_HOST: db
       PMA_ABSOLUTE_URI: https://pma.example.org/
