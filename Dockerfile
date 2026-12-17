@@ -87,6 +87,9 @@ RUN set -eux; \
         # with --no-dev), which would block the same versions. The pinned
         # build ships the same 3.x line. Remove this once phpMyAdmin allows a
         # fixed version: https://github.com/phpmyadmin/phpmyadmin/issues/20663
+        # PKSA-2q83-1815-s24b is tecnickcom/tcpdf (redirect-based SSRF), fixed
+        # only in 7.0.0, while phpMyAdmin requires ^6.4.4. 6.11.4, the newest
+        # 6.x, has no other open advisory.
         COMPOSER_ALLOW_SUPERUSER=1 composer remove --dev --no-update roave/security-advisories; \
         # The phpMyAdmin release adds these packages after its --no-dev update
         # (scripts/create-release.sh, PACKAGE_LIST): PDF export and the
@@ -99,7 +102,7 @@ RUN set -eux; \
             COMPOSER_ALLOW_SUPERUSER=1 composer require --no-update "$pkg:$constraint"; \
         done; \
         COMPOSER_ALLOW_SUPERUSER=1 composer config --json policy.advisories.ignore-id \
-            '["PKSA-mstn-ywch-n48d","PKSA-f652-rtjq-ksry","PKSA-2h5m-mtv3-857q","PKSA-jy43-r7wq-rrvj","PKSA-nf11-tzdy-csc5","PKSA-cqwb-x2mv-br99","PKSA-92zd-2szp-yd79","PKSA-p9yd-17ns-8fmj","PKSA-w7hg-g8g6-knnh","PKSA-56hc-n44r-kn1v","PKSA-2j9c-3mdb-h2kj"]'; \
+            '["PKSA-mstn-ywch-n48d","PKSA-f652-rtjq-ksry","PKSA-2h5m-mtv3-857q","PKSA-jy43-r7wq-rrvj","PKSA-nf11-tzdy-csc5","PKSA-cqwb-x2mv-br99","PKSA-92zd-2szp-yd79","PKSA-p9yd-17ns-8fmj","PKSA-w7hg-g8g6-knnh","PKSA-56hc-n44r-kn1v","PKSA-2j9c-3mdb-h2kj","PKSA-2q83-1815-s24b"]'; \
         # mysqli and zip live in the runtime stage, not here, and Composer
         # refuses to resolve without them. Ignoring the platform check is
         # safe precisely because the runtime image does provide them — and
