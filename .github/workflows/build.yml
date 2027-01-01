@@ -112,7 +112,10 @@ jobs:
           load: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=${{ matrix.variant }}
+          # The daily run exists to pick up new packages. With the cache, the
+          # layers of an earlier run are restored while the base image stays
+          # the same. The run still writes the cache for the others.
+          cache-from: ${{ github.event_name != 'schedule' && format('type=gha,scope={0}', matrix.variant) || '' }}
           cache-to: type=gha,mode=max,scope=${{ matrix.variant }}
           build-args: |
             PMA_VERSION=${{ steps.version.outputs.pma }}
@@ -181,7 +184,7 @@ jobs:
           # Same cache scope as the runtime build: both share the fetcher
           # stage, so the second build reuses it instead of downloading and
           # verifying the release a second time.
-          cache-from: type=gha,scope=${{ matrix.variant }}
+          cache-from: ${{ github.event_name != 'schedule' && format('type=gha,scope={0}', matrix.variant) || '' }}
           cache-to: type=gha,mode=max,scope=${{ matrix.variant }}
           build-args: |
             PMA_VERSION=${{ steps.version.outputs.pma }}

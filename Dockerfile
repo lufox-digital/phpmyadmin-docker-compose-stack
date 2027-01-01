@@ -140,9 +140,12 @@ LABEL org.opencontainers.image.title="phpmyadmin-php-fpm" \
       org.opencontainers.image.revision="${VCS_REF}"
 
 # Runtime libraries stay; the -dev packages are dropped again below, so the
-# compilers never reach the published layers.
+# compilers never reach the published layers. `apk add` leaves the packages of
+# the base image as they are, so `apk upgrade` brings in the fixes that Alpine
+# published after the base image was built.
 # hadolint ignore=DL3018
 RUN set -eux; \
+    apk upgrade --no-cache; \
     apk add --no-cache \
         bash ca-certificates tini fcgi \
         freetype libjpeg-turbo libpng libzip icu-libs \
@@ -222,7 +225,8 @@ CMD ["php-fpm", "--nodaemonize"]
 # the same unprivileged uid used by earlier releases.
 FROM nginx:1.31.11-alpine AS web
 
-RUN chown nginx:nginx /etc/nginx/conf.d /etc/nginx/conf.d/default.conf /var/cache/nginx
+RUN apk upgrade --no-cache \
+    && chown nginx:nginx /etc/nginx/conf.d /etc/nginx/conf.d/default.conf /var/cache/nginx
 USER 101
 
 ARG PMA_VERSION=5.2.3
