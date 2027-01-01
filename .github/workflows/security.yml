@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tag: [latest, latest-rolling]
+        tag: [latest]
     uses: lufox-digital/.github/.github/workflows/security-container.yml@main
     permissions:
       contents: read

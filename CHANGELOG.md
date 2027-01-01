@@ -12,5 +12,6 @@ this stack, not to phpMyAdmin, whose release is recorded in
 - Initial release: phpMyAdmin 5.2.3 as a php-fpm image on Alpine, the nginx
   configuration in front of it, and a compose stack that runs both against
   either an existing database or a demo MariaDB.
-- Optional rolling-dependency build (`ROLLING_DEPS=true`) which refreshes
-  phpMyAdmin's bundled PHP libraries within its own constraints.
+- The build refreshes phpMyAdmin's bundled PHP libraries within its own
+  constraints. Each tag exists with and without `-rolling`, both for the same
+  image.
