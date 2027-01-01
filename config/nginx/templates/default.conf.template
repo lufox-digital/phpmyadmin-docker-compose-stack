@@ -40,6 +40,19 @@ server {
         fastcgi_param SCRIPT_FILENAME $fastcgi_script_name;
     }
 
+    # nginx takes the first regular expression that matches, so the rules for
+    # internal directories come first. Nothing below these paths is meant to be
+    # fetched over HTTP.
+    location ~ ^/(libraries|templates|vendor|tmp)/ {
+        deny all;
+        return 404;
+    }
+
+    location ~ /\. {
+        deny all;
+        return 404;
+    }
+
     location ~ \.php$ {
         try_files $uri =404;
         fastcgi_split_path_info ^(.+\.php)(/.+)$;
@@ -50,16 +63,5 @@ server {
         fastcgi_param PATH_INFO $fastcgi_path_info;
         # Imports and exports of large dumps outlive the default 60s.
         fastcgi_read_timeout 600s;
-    }
-
-    # Nothing below these paths is meant to be fetched over HTTP.
-    location ~ ^/(libraries|templates|vendor|tmp)/ {
-        deny all;
-        return 404;
-    }
-
-    location ~ /\. {
-        deny all;
-        return 404;
     }
 }
