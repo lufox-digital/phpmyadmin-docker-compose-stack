@@ -30,8 +30,8 @@ ARG ALPINE_VERSION=3.24
 # =====================================================================
 # Stage 1: fetcher
 # =====================================================================
-# PHP rather than plain Alpine, because the rolling variant below runs
-# Composer against the release's own manifest.
+# PHP rather than plain Alpine, because this stage runs Composer against the
+# release's own manifest.
 FROM php:${PHP_VERSION}-cli-alpine${ALPINE_VERSION} AS fetcher
 
 # pipefail — surface errors in piped downloads (hadolint DL4006)
@@ -39,12 +39,6 @@ SHELL ["/bin/ash", "-o", "pipefail", "-c"]
 
 ARG PMA_VERSION=5.2.3
 ARG PMA_SHA256=57881348297c4412f86c410547cf76b4d8a236574dd2c6b7d6a2beebe7fc44e3
-# ROLLING_DEPS=true refreshes phpMyAdmin's bundled PHP libraries within the
-# constraints its own composer.json declares. The release tarball ships them
-# frozen at release time — 5.2.3 (October 2025) carries twig 3.11.3, whose
-# known issues are fixed in later 3.x. Off by default: pinned builds stay
-# byte-comparable and identical to what upstream shipped.
-ARG ROLLING_DEPS=false
 
 # hadolint ignore=DL3018
 RUN apk add --no-cache ca-certificates curl tar xz git unzip
@@ -70,51 +64,50 @@ RUN set -eux; \
     mkdir -p /app/tmp
 
 WORKDIR /app
+# The release tarball ships its PHP libraries as they were on the day of the
+# release: 5.2.3 (October 2025) carries twig 3.11.3. This refreshes them within
+# the ranges that phpMyAdmin's own composer.json declares.
 RUN set -eux; \
-    if [ "${ROLLING_DEPS}" = "true" ]; then \
-        # Drop the lock so Composer resolves against the ranges in
-        # composer.json instead of replaying the versions frozen at release.
-        rm -f composer.lock; \
-        # phpMyAdmin 5.2 requires web-auth/webauthn-lib ^3.3.2 for the
-        # hardware-key two-factor login. Every 3.x release, and the cose-lib,
-        # cbor-php and metadata-service versions it allows, have open security
-        # advisories; the fix exists only in webauthn-lib 5.3.13, which that
-        # constraint excludes, so Composer refuses to resolve. Removing the
-        # library is no option: phpMyAdmin then falls back to its own
-        # PhpMyAdmin\WebAuthn\CustomServer, which never verifies the
-        # assertion signature. So ignore these advisories, and drop
-        # roave/security-advisories (require-dev, which Composer resolves even
-        # with --no-dev), which would block the same versions. The pinned
-        # build ships the same 3.x line. Remove this once phpMyAdmin allows a
-        # fixed version: https://github.com/phpmyadmin/phpmyadmin/issues/20663
-        # PKSA-2q83-1815-s24b is tecnickcom/tcpdf (redirect-based SSRF), fixed
-        # only in 7.0.0, while phpMyAdmin requires ^6.4.4. 6.11.4, the newest
-        # 6.x, has no other open advisory.
-        COMPOSER_ALLOW_SUPERUSER=1 composer remove --dev --no-update roave/security-advisories; \
-        # The phpMyAdmin release adds these packages after its --no-dev update
-        # (scripts/create-release.sh, PACKAGE_LIST): PDF export and the
-        # two-factor logins. They sit in require-dev, so a plain
-        # "composer update --no-dev" leaves them out. Move them to require
-        # with the constraints phpMyAdmin itself declares.
-        for pkg in tecnickcom/tcpdf pragmarx/google2fa-qrcode bacon/bacon-qr-code \
-                   code-lts/u2f-php-server web-auth/webauthn-lib thecodingmachine/safe; do \
-            constraint="$(php -r '$j = json_decode(file_get_contents("composer.json"), true); echo $j["require-dev"][$argv[1]] ?? $j["require"][$argv[1]] ?? "*";' "$pkg")"; \
-            COMPOSER_ALLOW_SUPERUSER=1 composer require --no-update "$pkg:$constraint"; \
-        done; \
-        COMPOSER_ALLOW_SUPERUSER=1 composer config --json policy.advisories.ignore-id \
-            '["PKSA-mstn-ywch-n48d","PKSA-f652-rtjq-ksry","PKSA-2h5m-mtv3-857q","PKSA-jy43-r7wq-rrvj","PKSA-nf11-tzdy-csc5","PKSA-cqwb-x2mv-br99","PKSA-92zd-2szp-yd79","PKSA-p9yd-17ns-8fmj","PKSA-w7hg-g8g6-knnh","PKSA-56hc-n44r-kn1v","PKSA-2j9c-3mdb-h2kj","PKSA-2q83-1815-s24b"]'; \
-        # mysqli and zip live in the runtime stage, not here, and Composer
-        # refuses to resolve without them. Ignoring the platform check is
-        # safe precisely because the runtime image does provide them — and
-        # the final `php -l` plus the smoke test would catch it if it did not.
-        COMPOSER_ALLOW_SUPERUSER=1 composer update \
-            --no-dev --no-interaction --no-progress --prefer-dist --no-scripts \
-            --ignore-platform-req=ext-mysqli --ignore-platform-req=ext-zip \
-            --optimize-autoloader; \
-        rm -rf /root/.composer /tmp/*; \
-    else \
-        echo "ROLLING_DEPS=false — shipping the libraries as released"; \
-    fi
+    # Drop the lock so Composer resolves against the ranges in
+    # composer.json instead of replaying the versions frozen at release.
+    rm -f composer.lock; \
+    # phpMyAdmin 5.2 requires web-auth/webauthn-lib ^3.3.2 for the
+    # hardware-key two-factor login. Every 3.x release, and the cose-lib,
+    # cbor-php and metadata-service versions it allows, have open security
+    # advisories; the fix exists only in webauthn-lib 5.3.13, which that
+    # constraint excludes, so Composer refuses to resolve. Removing the
+    # library is no option: phpMyAdmin then falls back to its own
+    # PhpMyAdmin\WebAuthn\CustomServer, which never verifies the
+    # assertion signature. So ignore these advisories, and drop
+    # roave/security-advisories (require-dev, which Composer resolves even
+    # with --no-dev), which would block the same versions. The release
+    # tarball ships the same 3.x line. Remove this once phpMyAdmin allows a
+    # fixed version: https://github.com/phpmyadmin/phpmyadmin/issues/20663
+    # PKSA-2q83-1815-s24b is tecnickcom/tcpdf (redirect-based SSRF), fixed
+    # only in 7.0.0, while phpMyAdmin requires ^6.4.4. 6.11.4, the newest
+    # 6.x, has no other open advisory.
+    COMPOSER_ALLOW_SUPERUSER=1 composer remove --dev --no-update roave/security-advisories; \
+    # The phpMyAdmin release adds these packages after its --no-dev update
+    # (scripts/create-release.sh, PACKAGE_LIST): PDF export and the
+    # two-factor logins. They sit in require-dev, so a plain
+    # "composer update --no-dev" leaves them out. Move them to require
+    # with the constraints phpMyAdmin itself declares.
+    for pkg in tecnickcom/tcpdf pragmarx/google2fa-qrcode bacon/bacon-qr-code \
+               code-lts/u2f-php-server web-auth/webauthn-lib thecodingmachine/safe; do \
+        constraint="$(php -r '$j = json_decode(file_get_contents("composer.json"), true); echo $j["require-dev"][$argv[1]] ?? $j["require"][$argv[1]] ?? "*";' "$pkg")"; \
+        COMPOSER_ALLOW_SUPERUSER=1 composer require --no-update "$pkg:$constraint"; \
+    done; \
+    COMPOSER_ALLOW_SUPERUSER=1 composer config --json policy.advisories.ignore-id \
+        '["PKSA-mstn-ywch-n48d","PKSA-f652-rtjq-ksry","PKSA-2h5m-mtv3-857q","PKSA-jy43-r7wq-rrvj","PKSA-nf11-tzdy-csc5","PKSA-cqwb-x2mv-br99","PKSA-92zd-2szp-yd79","PKSA-p9yd-17ns-8fmj","PKSA-w7hg-g8g6-knnh","PKSA-56hc-n44r-kn1v","PKSA-2j9c-3mdb-h2kj","PKSA-2q83-1815-s24b"]'; \
+    # mysqli and zip live in the runtime stage, not here, and Composer
+    # refuses to resolve without them. Ignoring the platform check is
+    # safe precisely because the runtime image does provide them — and
+    # the final `php -l` plus the smoke test would catch it if it did not.
+    COMPOSER_ALLOW_SUPERUSER=1 composer update \
+        --no-dev --no-interaction --no-progress --prefer-dist --no-scripts \
+        --ignore-platform-req=ext-mysqli --ignore-platform-req=ext-zip \
+        --optimize-autoloader; \
+    rm -rf /root/.composer /tmp/*
 
 # =====================================================================
 # Stage 2: runtime

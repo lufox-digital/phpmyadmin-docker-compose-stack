@@ -12,23 +12,27 @@ released, not when its base picks up fixes. Measured on 2026-08-08, with
 | image | size | findings | **with a fix** | **CRITICAL+HIGH with a fix** |
 |---|---:|---:|---:|---:|
 | `phpmyadmin/phpmyadmin:5.2.3` (built 2025-10-08) | 708 MB | 4623 | 3396 | 562 |
-| `phpmyadmin-php-fpm` (pinned) | 157 MB | 18 | 18 | 10 |
-| `phpmyadmin-php-fpm` (rolling) | 157 MB | **0** | **0** | **0** |
+| `phpmyadmin-php-fpm` | 157 MB | **0** | **0** | **0** |
 
-The application code is the same in all three. What differs is the age of the
-Debian base — and, for the rolling variant, of phpMyAdmin's own bundled PHP
-libraries. `:latest` upstream is byte-identical to `:5.2.3`, so waiting for an
-upstream rebuild is not a plan.
+The application code is the same in both. What differs is the age of the base
+and of the PHP libraries that phpMyAdmin bundles. `:latest` upstream is
+byte-identical to `:5.2.3`, so waiting for an upstream rebuild is not a plan.
 
-## Two variants
+## Tags
 
-**Pinned** (default) ships the libraries exactly as the phpMyAdmin release did.
-Reproducible, and identical to upstream in everything but the base image.
+Every tag exists with and without `-rolling`, and both names are the same image:
+`latest` is `latest-rolling`, and `5.2.3` is `5.2.3-rolling`. So `5.2.3` holds the
+phpMyAdmin release 5.2.3 with newer PHP libraries than its tarball.
 
-**Rolling** (`ROLLING_DEPS=true`) refreshes those libraries within the
-constraints phpMyAdmin's own `composer.json` declares — `twig/twig` moves from
-the released 3.11.3 to 3.28.0, for instance. That is where the last 18 findings
-go. It is a deliberate deviation from the released tarball, so it is opt-in.
+| Tag | Changes |
+|---|---|
+| `latest`, `5.2.3` | with every daily build |
+| `5.2.3-20270102` | never after that day, so pin this one |
+
+The libraries are refreshed within the ranges that phpMyAdmin's own
+`composer.json` declares: `twig/twig` moves from the released 3.11.3 to 3.28.0, for
+instance. A dated tag from before this rule keeps its content: without
+`-rolling` it holds the libraries as released.
 
 ## Quick start
 

@@ -3,8 +3,9 @@
 #
 # The daily rebuild is the whole point of this repository: upstream refreshes
 # its image when phpMyAdmin is released, we refresh ours when its base picks up
-# fixes. Two variants per run — `pinned` ships the libraries as released,
-# `rolling` refreshes them within phpMyAdmin's own constraints.
+# fixes. The libraries that phpMyAdmin ships are refreshed within its own
+# constraints. Every image has two names for each tag, with and without
+# `-rolling`, because projects use both.
 
 name: build
 
@@ -38,23 +39,13 @@ concurrency:
 
 jobs:
   build:
-    name: ${{ matrix.variant }}
+    name: build
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
       id-token: write
       attestations: write
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - variant: pinned
-            rolling: "false"
-            suffix: ""
-          - variant: rolling
-            rolling: "true"
-            suffix: "-rolling"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -84,12 +75,14 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          flavor: |
-            suffix=${{ matrix.suffix }},onlatest=true
+          flavor: latest=false
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=latest-rolling,enable={{is_default_branch}}
             type=raw,value=${{ steps.version.outputs.pma }},enable={{is_default_branch}}
+            type=raw,value=${{ steps.version.outputs.pma }}-rolling,enable={{is_default_branch}}
             type=raw,value=${{ steps.version.outputs.pma }}-{{date 'YYYYMMDD'}},enable={{is_default_branch}}
+            type=raw,value=${{ steps.version.outputs.pma }}-{{date 'YYYYMMDD'}}-rolling,enable={{is_default_branch}}
             type=ref,event=pr
             type=sha,enable=${{ github.event_name == 'merge_group' }}
 
@@ -115,11 +108,10 @@ jobs:
           # The daily run exists to pick up new packages. With the cache, the
           # layers of an earlier run are restored while the base image stays
           # the same. The run still writes the cache for the others.
-          cache-from: ${{ github.event_name != 'schedule' && format('type=gha,scope={0}', matrix.variant) || '' }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.variant }}
+          cache-from: ${{ github.event_name != 'schedule' && 'type=gha' || '' }}
+          cache-to: type=gha,mode=max
           build-args: |
             PMA_VERSION=${{ steps.version.outputs.pma }}
-            ROLLING_DEPS=${{ matrix.rolling }}
             BUILD_DATE=${{ github.event.repository.updated_at }}
             VCS_REF=${{ github.sha }}
           # The SBOM and provenance attestations travel with the manifest, so
@@ -161,12 +153,14 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ env.REGISTRY }}/${{ env.WEB_IMAGE_NAME }}
-          flavor: |
-            suffix=${{ matrix.suffix }},onlatest=true
+          flavor: latest=false
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=latest-rolling,enable={{is_default_branch}}
             type=raw,value=${{ steps.version.outputs.pma }},enable={{is_default_branch}}
+            type=raw,value=${{ steps.version.outputs.pma }}-rolling,enable={{is_default_branch}}
             type=raw,value=${{ steps.version.outputs.pma }}-{{date 'YYYYMMDD'}},enable={{is_default_branch}}
+            type=raw,value=${{ steps.version.outputs.pma }}-{{date 'YYYYMMDD'}}-rolling,enable={{is_default_branch}}
             type=ref,event=pr
             type=sha,enable=${{ github.event_name == 'merge_group' }}
 
@@ -184,11 +178,10 @@ jobs:
           # Same cache scope as the runtime build: both share the fetcher
           # stage, so the second build reuses it instead of downloading and
           # verifying the release a second time.
-          cache-from: ${{ github.event_name != 'schedule' && format('type=gha,scope={0}', matrix.variant) || '' }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.variant }}
+          cache-from: ${{ github.event_name != 'schedule' && 'type=gha' || '' }}
+          cache-to: type=gha,mode=max
           build-args: |
             PMA_VERSION=${{ steps.version.outputs.pma }}
-            ROLLING_DEPS=${{ matrix.rolling }}
             BUILD_DATE=${{ github.event.repository.updated_at }}
             VCS_REF=${{ github.sha }}
           sbom: ${{ github.event_name != 'pull_request' && github.event_name != 'merge_group' }}
@@ -228,17 +221,13 @@ jobs:
   # A dependency refresh that breaks the application would pass every static
   # check and fail here.
   smoke-test:
-    name: smoke test (${{ matrix.variant }})
+    name: smoke test
     needs: build
     if: github.event_name != 'pull_request' && github.event_name != 'merge_group'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: read
-    strategy:
-      fail-fast: false
-      matrix:
-        variant: [pinned, rolling]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -260,9 +249,6 @@ jobs:
           {
             echo "MARIADB_ROOT_PASSWORD=smoke-test-only"
             echo "PMA_BLOWFISH_SECRET=smoketestsmoketestsmoketest12345"
-            if [ "${{ matrix.variant }}" = "rolling" ]; then
-              echo "PMA_IMAGE_TAG=latest-rolling"
-            fi
           } >> .env
           docker compose --profile standalone up -d --wait --wait-timeout 300
 
@@ -300,11 +286,9 @@ jobs:
       # The stack runs a plain nginx with the configuration of the repository.
       # This step runs the published nginx image, without php-fpm behind it.
       - name: nginx applies the location rules in order
-        env:
-          TAG: ${{ matrix.variant == 'rolling' && 'latest-rolling' || 'latest' }}
         run: |
           set -euo pipefail
-          image="$REGISTRY/$WEB_IMAGE_NAME:$TAG"
+          image="$REGISTRY/$WEB_IMAGE_NAME:latest"
           docker run -d --name location-rules -p 127.0.0.1:18080:8080 --add-host app:127.0.0.1 "$image"
           curl -sS --retry 10 --retry-delay 1 --retry-connrefused --retry-all-errors \
             -o /dev/null http://127.0.0.1:18080/js/vendor/jquery/jquery.min.js

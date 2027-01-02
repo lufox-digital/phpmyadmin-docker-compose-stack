@@ -7,21 +7,15 @@ PMA_VERSION ?= $(shell cat .phpmyadmin-version)
 PHP_VERSION ?= 8.4
 COMPOSE    := docker compose
 
-.PHONY: help build build-rolling up up-standalone down logs shell lint test scan clean
+.PHONY: help build up up-standalone down logs shell lint test scan clean
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-16s\033[0m %s\n", $$1, $$2}'
 
-build: ## Build the pinned image
+build: ## Build the image
 	docker build -t $(IMAGE):$(TAG) \
 		--build-arg PHP_VERSION=$(PHP_VERSION) \
 		--build-arg PMA_VERSION=$(PMA_VERSION) .
-
-build-rolling: ## Build with refreshed PHP libraries
-	docker build -t $(IMAGE):$(TAG)-rolling \
-		--build-arg PHP_VERSION=$(PHP_VERSION) \
-		--build-arg PMA_VERSION=$(PMA_VERSION) \
-		--build-arg ROLLING_DEPS=true .
 
 up: ## Start app + web against an existing database (set PMA_HOST)
 	$(COMPOSE) up -d app-assets app web
