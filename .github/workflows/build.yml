@@ -204,6 +204,18 @@ jobs:
           docker run --rm --entrypoint sh "$tag" -c \
             'command -v nginx >/dev/null && ! command -v php-fpm >/dev/null'
 
+      - name: nginx applies the location rules in order
+        if: (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+        env:
+          TAGS: ${{ steps.meta-web.outputs.tags }}
+        run: |
+          set -euo pipefail
+          tag="$(head -n1 <<< "$TAGS")"
+          docker run -d --name location-rules -p 127.0.0.1:18080:8080 --add-host app:127.0.0.1 "$tag"
+          curl -sS --retry 10 --retry-delay 1 --retry-connrefused --retry-all-errors \
+            -o /dev/null http://127.0.0.1:18080/js/vendor/jquery/jquery.min.js
+          tests/location-rules.sh location-rules http://127.0.0.1:18080 502
+
       - name: Attest the build (web)
         if: github.event_name != 'pull_request' && github.event_name != 'merge_group'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -284,6 +296,9 @@ jobs:
             exit 1
           fi
           echo "logged in against the database"
+
+      - name: nginx applies the location rules in order
+        run: tests/location-rules.sh "$(docker compose ps -q web)" http://127.0.0.1:8080 200
 
       - name: nginx and php-fpm share the upload limit
         run: |
