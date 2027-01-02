@@ -4,16 +4,16 @@
 #
 # Checks which addresses nginx answers itself and which it hands to php-fpm.
 #
-# Usage: tests/location-rules.sh <nginx container> <base URL> <status of index.php>
+# Usage: tests/location-rules.sh <nginx container> <base URL>
 #
-# The last argument is 200 with php-fpm behind nginx. Without php-fpm it is 502:
-# nginx handed the request on and nobody answered.
+# The container must run without php-fpm behind it. Then 502 means that nginx
+# handed the request on, and 404 means that nginx answered it. php-fpm answers
+# 404 too for a file that only nginx has, so the two would look the same.
 
 set -euo pipefail
 
 container="${1:?container}"
 base="${2:?base URL}"
-php="${3:?status of index.php}"
 failed=0
 
 expect() {
@@ -35,7 +35,7 @@ for dir in libraries templates vendor tmp; do
   docker exec -u 0 "$container" rm "/var/www/html/$dir/location-test.php"
 done
 
-expect "$php" index.php
+expect 502 index.php
 expect 200 js/vendor/jquery/jquery.min.js
 
 exit "$failed"

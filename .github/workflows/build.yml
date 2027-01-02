@@ -214,7 +214,7 @@ jobs:
           docker run -d --name location-rules -p 127.0.0.1:18080:8080 --add-host app:127.0.0.1 "$tag"
           curl -sS --retry 10 --retry-delay 1 --retry-connrefused --retry-all-errors \
             -o /dev/null http://127.0.0.1:18080/js/vendor/jquery/jquery.min.js
-          tests/location-rules.sh location-rules http://127.0.0.1:18080 502
+          tests/location-rules.sh location-rules http://127.0.0.1:18080
 
       - name: Attest the build (web)
         if: github.event_name != 'pull_request' && github.event_name != 'merge_group'
@@ -297,8 +297,18 @@ jobs:
           fi
           echo "logged in against the database"
 
+      # The stack runs a plain nginx with the configuration of the repository.
+      # This step runs the published nginx image, without php-fpm behind it.
       - name: nginx applies the location rules in order
-        run: tests/location-rules.sh "$(docker compose ps -q web)" http://127.0.0.1:8080 200
+        env:
+          TAG: ${{ matrix.variant == 'rolling' && 'latest-rolling' || 'latest' }}
+        run: |
+          set -euo pipefail
+          image="$REGISTRY/$WEB_IMAGE_NAME:$TAG"
+          docker run -d --name location-rules -p 127.0.0.1:18080:8080 --add-host app:127.0.0.1 "$image"
+          curl -sS --retry 10 --retry-delay 1 --retry-connrefused --retry-all-errors \
+            -o /dev/null http://127.0.0.1:18080/js/vendor/jquery/jquery.min.js
+          tests/location-rules.sh location-rules http://127.0.0.1:18080
 
       - name: nginx and php-fpm share the upload limit
         run: |
